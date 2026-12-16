@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "pushy-push",
-    "slug": "pushy-push",
+    "name": "Pushy Push",
+    "slug": "pushypush",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -37,6 +37,22 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "72ed178c-368d-4bb8-8ef4-84db518b558d"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/72ed178c-368d-4bb8-8ef4-84db518b558d"
     }
   }
 }
