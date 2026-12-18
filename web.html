@@ -1,0 +1,2356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Push-up board tracker</title>
+    <meta
+      name="claude:search"
+      content="A horizontal push-up board tracker with 20 handle holes in two mirrored sections. It finds which hole pairs fit the handle by distance, draws a mirrored line on both sections for each handle position, tracks reps and sets per position with uniform or descending goals, shows total reps and saved history, offers five dark premium textured board themes, and lets you show or hide UI sections with checkboxes."
+    />
+    <style>
+      :root {
+        --bg: #f4f2ee;
+        --bg-2: #eae7e1;
+        --surface: #ffffff;
+        --surface-2: #faf9f7;
+        --ink: #141413;
+        --ink-2: #3a3833;
+        --mut: #78746c;
+        --line: #e7e4dc;
+        --line-2: #f1efea;
+        --accent: #1c1b19;
+        --accent-ink: #ffffff;
+        --board: #17171a;
+        --shadow-sm: 0 1px 2px rgba(20, 20, 19, 0.04);
+        --shadow-md:
+          0 1px 3px rgba(20, 20, 19, 0.05),
+          0 10px 30px -14px rgba(20, 20, 19, 0.14);
+        --shadow-lg:
+          0 2px 4px rgba(20, 20, 19, 0.05),
+          0 20px 50px -20px rgba(20, 20, 19, 0.22);
+        --radius: 20px;
+        --radius-sm: 12px;
+        --radius-xs: 10px;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0e0e10;
+          --bg-2: #151518;
+          --surface: #18181c;
+          --surface-2: #1e1e23;
+          --ink: #f2f0ec;
+          --ink-2: #c9c6bf;
+          --mut: #928e86;
+          --line: #2a2a31;
+          --line-2: #232329;
+          --accent: #f2f0ec;
+          --accent-ink: #141413;
+          --board: #0a0a0c;
+          --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+          --shadow-md:
+            0 1px 3px rgba(0, 0, 0, 0.5), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+          --shadow-lg:
+            0 2px 4px rgba(0, 0, 0, 0.6), 0 20px 50px -20px rgba(0, 0, 0, 0.8);
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0e0e10;
+        --bg-2: #151518;
+        --surface: #18181c;
+        --surface-2: #1e1e23;
+        --ink: #f2f0ec;
+        --ink-2: #c9c6bf;
+        --mut: #928e86;
+        --line: #2a2a31;
+        --line-2: #232329;
+        --accent: #f2f0ec;
+        --accent-ink: #141413;
+        --board: #0a0a0c;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-md:
+          0 1px 3px rgba(0, 0, 0, 0.5), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+        --shadow-lg:
+          0 2px 4px rgba(0, 0, 0, 0.6), 0 20px 50px -20px rgba(0, 0, 0, 0.8);
+      }
+      * {
+        box-sizing: inherit;
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(
+            1100px 520px at 50% -8%,
+            var(--bg-2),
+            transparent 65%
+          ),
+          var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          system-ui,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+        min-height: 100vh;
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 18px 16px 56px;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .topbar {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 26px 16px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .topbar > div {
+        min-width: 0;
+      }
+
+      h1 {
+        font-size: clamp(1.75rem, 4vw, 2.25rem);
+        font-weight: 750;
+        letter-spacing: -0.035em;
+        line-height: 1.1;
+        margin: 0;
+      }
+      h2 {
+        font-size: 1.05rem;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+        margin: 0 0 12px;
+        color: var(--ink);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .content {
+        min-width: 0;
+      }
+
+      .sections-card {
+        position: sticky;
+        top: 16px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 12px;
+        box-shadow: var(--shadow-sm);
+      }
+      .sections-card h2 {
+        font-size: 0.76rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--mut);
+        margin: 0 0 8px;
+        font-weight: 650;
+      }
+      .sec-checks {
+        display: grid;
+        gap: 2px;
+      }
+      .sec-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        font-size: 0.86rem;
+        color: var(--ink);
+        cursor: pointer;
+        transition: background-color 0.16s ease;
+        line-height: 1.2;
+      }
+      .sec-check:hover {
+        background: var(--surface-2);
+      }
+      .sec-check input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--ink);
+        flex: 0 0 auto;
+        margin: 0;
+      }
+      #secAllSmall {
+        margin-top: 8px;
+        width: 100%;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        border-radius: 8px;
+        font-weight: 550;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: var(--shadow-sm);
+      }
+      .sec-hidden {
+        display: none !important;
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .row.tight {
+        gap: 8px;
+      }
+
+      button {
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: var(--radius-xs);
+        padding: 9px 14px;
+        box-shadow: var(--shadow-sm);
+        transition:
+          background-color 0.16s ease,
+          border-color 0.16s ease,
+          color 0.16s ease,
+          transform 0.12s ease,
+          box-shadow 0.16s ease,
+          filter 0.16s ease,
+          opacity 0.16s ease;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:hover {
+        background: var(--surface-2);
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+      }
+      button:focus-visible,
+      svg [tabindex]:focus-visible {
+        outline: 2px solid #3b82f6;
+        outline-offset: 2px;
+      }
+      button.on {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+        box-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.15),
+          0 6px 16px -8px rgba(0, 0, 0, 0.35);
+      }
+
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 0.9rem;
+        color: var(--ink-2);
+      }
+      label b {
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      select,
+      input[type="number"] {
+        font: inherit;
+        padding: 8px 10px;
+        border-radius: var(--radius-xs);
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        transition:
+          border-color 0.16s ease,
+          box-shadow 0.16s ease;
+        font-variant-numeric: tabular-nums;
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      select {
+        padding-right: 30px;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%2378746c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+        background-repeat: no-repeat;
+        background-position: right 11px center;
+      }
+      input[type="number"] {
+        width: 5.4em;
+        text-align: center;
+      }
+      select:focus,
+      input[type="number"]:focus {
+        outline: none;
+        border-color: var(--ink);
+        box-shadow: 0 0 0 3px rgba(20, 20, 19, 0.1);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) select:focus,
+        :root:not([data-theme="light"]) input[type="number"]:focus {
+          box-shadow: 0 0 0 3px rgba(242, 240, 236, 0.14);
+        }
+      }
+      input[type="checkbox"] {
+        width: 17px;
+        height: 17px;
+        accent-color: var(--ink);
+        vertical-align: middle;
+      }
+
+      .parts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 12px;
+      }
+      .part {
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: linear-gradient(180deg, var(--surface), var(--surface-2));
+      }
+      .part b {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 600;
+        font-size: 0.9rem;
+        gap: 10px;
+      }
+      .part b span:first-child {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .part b span:last-child {
+        font-variant-numeric: tabular-nums;
+        color: var(--mut);
+        font-weight: 500;
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        flex: 0 0 auto;
+      }
+      .bar {
+        height: 8px;
+        border-radius: 999px;
+        background: var(--line-2);
+        overflow: hidden;
+        margin-top: 8px;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+      }
+
+      .wrap {
+        overflow-x: auto;
+        border-radius: 16px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        min-width: 760px;
+        height: auto;
+      }
+      .hole {
+        cursor: pointer;
+      }
+
+      .theme-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .theme-swatch {
+        padding: 3px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        box-shadow: none;
+        line-height: 0;
+        transition:
+          box-shadow 0.16s ease,
+          border-color 0.16s ease,
+          transform 0.12s ease;
+      }
+      .theme-swatch:hover {
+        background: var(--surface);
+      }
+      .theme-swatch:active {
+        transform: scale(0.94);
+      }
+      .theme-swatch span {
+        display: block;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .theme-swatch.on {
+        border-color: transparent;
+        box-shadow:
+          0 0 0 2px var(--ink),
+          var(--shadow-sm);
+      }
+      .theme-name {
+        font-size: 0.82rem;
+        color: var(--mut);
+        margin-left: 2px;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        font-size: 0.84rem;
+        color: var(--mut);
+        margin-top: 12px;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .legend .dot {
+        width: 11px;
+        height: 11px;
+      }
+
+      .board-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line-2);
+      }
+      .board-controls button {
+        padding: 8px 13px;
+        font-size: 0.88rem;
+        border-radius: 999px;
+        font-weight: 550;
+      }
+      .board-controls .bc-done {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+        font-weight: 650;
+      }
+      .board-controls .bc-done:hover {
+        filter: brightness(1.12);
+      }
+      .board-controls .bc-done.on {
+        filter: brightness(1.06);
+      }
+      .board-controls .bc-master.on {
+        background: #f2c230;
+        color: #1c1b19;
+        border-color: #f2c230;
+      }
+      .board-controls .bc-stage.on {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .board-controls #bcReset:hover {
+        color: #b42318;
+        border-color: #e9b4ae;
+      }
+      .board-controls .bc-sep {
+        width: 1px;
+        height: 22px;
+        background: var(--line);
+        margin: 0 2px;
+      }
+      .board-controls #bcNext {
+        margin-left: auto;
+      }
+
+      .msg {
+        color: var(--mut);
+        min-height: 1.5em;
+        margin-top: 8px;
+        font-size: 0.88rem;
+        line-height: 1.5;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+        padding: 7px 13px;
+        border-radius: 999px;
+        font-size: 0.9rem;
+        font-variant-numeric: tabular-nums;
+        transition:
+          background-color 0.16s ease,
+          border-color 0.16s ease,
+          box-shadow 0.16s ease,
+          opacity 0.16s ease;
+      }
+      .chip:hover {
+        background: var(--surface-2);
+      }
+      .chip.cur {
+        box-shadow:
+          0 0 0 2px var(--ink),
+          var(--shadow-sm);
+        border-color: transparent;
+      }
+      .chip.done {
+        opacity: 0.78;
+      }
+      .chip.done s {
+        filter: saturate(0.75);
+      }
+      .chip s {
+        width: 26px;
+        height: 6px;
+        border-radius: 3px;
+        text-decoration: none;
+        display: inline-block;
+        flex: 0 0 auto;
+      }
+
+      .sel-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #selTxt {
+        font-size: 0.88rem;
+        line-height: 1.45;
+        color: var(--ink-2);
+      }
+      #selTxt b {
+        color: var(--ink);
+        font-weight: 650;
+      }
+      #stageBtns {
+        gap: 4px;
+      }
+      #stageBtns button {
+        padding: 5px 10px;
+        font-size: 0.82rem;
+        border-radius: 999px;
+        box-shadow: none;
+      }
+
+      #repCtl {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line-2);
+      }
+      .rep-editor {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .rep-editor label {
+        font-size: 0.82rem;
+        gap: 4px;
+      }
+      .rep-editor input[type="number"] {
+        width: 4.8em;
+        padding: 5px 7px;
+      }
+      .rep-editor button {
+        padding: 6px 11px;
+        font-size: 0.84rem;
+        border-radius: 999px;
+      }
+      .rep-total {
+        font-size: 0.8rem;
+        color: var(--mut);
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+      }
+      #repCtl .chips {
+        margin: 8px 0 0;
+      }
+      .rchip {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        font-size: 0.8rem;
+        transition:
+          background-color 0.16s ease,
+          border-color 0.16s ease;
+      }
+      .rchip:hover {
+        background: var(--surface-2);
+      }
+
+      .sess-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        font-size: 0.86rem;
+        color: var(--mut);
+        align-items: baseline;
+      }
+      .sess-strip b {
+        color: var(--ink);
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+        margin-right: 2px;
+      }
+
+      .goal-box {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface-2);
+        margin: 12px 0;
+        overflow: hidden;
+      }
+      .goal-box summary {
+        cursor: pointer;
+        padding: 10px 12px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--ink);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        list-style: none;
+      }
+      .goal-box summary::-webkit-details-marker {
+        display: none;
+      }
+      .goal-box summary::after {
+        content: "▾";
+        color: var(--mut);
+        font-size: 0.8rem;
+        transition: transform 0.15s ease;
+      }
+      .goal-box[open] summary::after {
+        transform: rotate(180deg);
+      }
+      .goal-body {
+        padding: 0 12px 12px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px;
+        align-items: end;
+      }
+      .goal-body label {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        font-size: 0.82rem;
+        color: var(--mut);
+      }
+      .goal-body label span {
+        font-size: 0.74rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-weight: 650;
+      }
+      .goal-body select,
+      .goal-body input[type="number"] {
+        width: 100%;
+        text-align: left;
+      }
+      #descWrap {
+        display: flex;
+        gap: 8px;
+        grid-column: span 2;
+      }
+      #descWrap label {
+        flex: 1;
+      }
+      .goal-actions {
+        display: flex;
+        align-items: end;
+      }
+      .goal-actions button {
+        width: 100%;
+      }
+
+      .sess-footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line-2);
+        font-size: 0.88rem;
+      }
+      .sess-footer label {
+        font-size: 0.88rem;
+      }
+      .sess-footer .row {
+        justify-content: flex-end;
+      }
+
+      .sess-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .srow {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface-2);
+        cursor: pointer;
+        transition:
+          border-color 0.16s ease,
+          background-color 0.16s ease,
+          box-shadow 0.16s ease;
+        margin: 0;
+      }
+      .srow:hover {
+        background: var(--surface);
+        box-shadow: var(--shadow-sm);
+      }
+      .srow.cur {
+        box-shadow:
+          0 0 0 2px var(--ink),
+          var(--shadow-sm);
+        border-color: transparent;
+        background: var(--surface);
+      }
+      .srow.met {
+        border-color: #2fa84f;
+      }
+      .srow.met .stot {
+        color: #2fa84f;
+        font-weight: 700;
+      }
+      .srow-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .srow-bot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .spick {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        box-shadow: none;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.82rem;
+      }
+      .spick:hover {
+        background: var(--surface);
+      }
+      .spick .dot {
+        width: 9px;
+        height: 9px;
+      }
+      .sgoal {
+        display: none;
+      }
+      .ssets {
+        font-variant-numeric: tabular-nums;
+        font-size: 0.76rem;
+        color: var(--mut);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 130px;
+      }
+      .stot {
+        font-variant-numeric: tabular-nums;
+        color: var(--mut);
+        font-weight: 600;
+        font-size: 0.8rem;
+        margin-left: 0;
+      }
+      .addset {
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        box-shadow: none;
+        line-height: 1.4;
+      }
+
+      details.hrec {
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        padding: 10px 14px;
+        margin-bottom: 10px;
+        background: var(--surface-2);
+        transition:
+          border-color 0.16s ease,
+          background-color 0.16s ease;
+      }
+      details.hrec:hover {
+        background: var(--surface);
+      }
+      details.hrec summary {
+        cursor: pointer;
+        line-height: 1.65;
+        font-size: 0.92rem;
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: baseline;
+      }
+      details.hrec summary::-webkit-details-marker {
+        display: none;
+      }
+      details.hrec summary::before {
+        content: "▸";
+        display: inline-block;
+        color: var(--mut);
+        font-size: 0.8rem;
+        transition: transform 0.15s ease;
+        margin-right: 2px;
+      }
+      details.hrec[open] summary::before {
+        transform: rotate(90deg);
+      }
+      .hitems {
+        margin: 10px 0;
+        padding-left: 20px;
+        font-size: 0.9rem;
+        line-height: 1.7;
+      }
+      .hitems li {
+        margin: 4px 0;
+      }
+      .hitems .dot {
+        width: 10px;
+        height: 10px;
+        margin: 0 3px;
+      }
+      .hdel {
+        padding: 5px 11px;
+        font-size: 0.82rem;
+        border-radius: 999px;
+      }
+
+      ::selection {
+        background: rgba(59, 130, 246, 0.22);
+      }
+
+      @media (max-width: 760px) {
+        main {
+          padding: 12px 12px 48px;
+        }
+        .topbar {
+          padding: 18px 12px 0;
+          margin-bottom: 12px;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .sections-card {
+          position: static;
+          padding: 10px 12px;
+        }
+        .sections-card h2 {
+          margin-bottom: 6px;
+        }
+        .sec-checks {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 6px;
+        }
+        .sec-check {
+          padding: 4px 8px;
+          background: var(--surface-2);
+        }
+        #secAllSmall {
+          width: auto;
+          margin: 6px 0 0;
+          padding: 5px 10px;
+        }
+        .card {
+          padding: 14px;
+          border-radius: 18px;
+        }
+        .row {
+          gap: 8px;
+        }
+        button {
+          padding: 8px 12px;
+        }
+        .board-controls .bc-sep {
+          display: none;
+        }
+        .board-controls #bcNext {
+          margin-left: 0;
+        }
+        .sess-grid {
+          grid-template-columns: 1fr;
+        }
+        #descWrap {
+          grid-column: auto;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Push-up board tracker</h1>
+      </div>
+    </header>
+
+    <main>
+      <div class="layout">
+        <aside class="sections-card" aria-label="Sections">
+          <h2>Sections</h2>
+          <div class="sec-checks" id="secChecks"></div>
+          <button id="secAllSmall" type="button">Show all</button>
+        </aside>
+
+        <div class="content">
+          <div class="card" id="card-parts">
+            <div class="parts" id="parts"></div>
+          </div>
+
+          <div class="card" id="card-board">
+            <div
+              class="theme-bar"
+              id="themeBar"
+              role="group"
+              aria-label="Board theme"
+            ></div>
+            <div class="wrap"><div id="board"></div></div>
+            <div class="legend" id="legend"></div>
+            <div
+              class="board-controls"
+              id="boardControls"
+              role="group"
+              aria-label="Board controls"
+            >
+              <button type="button" class="bc-stage" data-action="tried">
+                Tried
+              </button>
+              <button type="button" class="bc-stage bc-done" data-action="done">
+                Mark done
+              </button>
+              <button
+                type="button"
+                class="bc-stage bc-master"
+                data-action="mastered"
+              >
+                Mastered
+              </button>
+              <button type="button" class="bc-stage" data-action="notdone">
+                Not done
+              </button>
+              <span class="bc-sep" aria-hidden="true"></span>
+              <button type="button" id="bcClear" data-action="clear">
+                Clear
+              </button>
+              <button type="button" id="bcNext" data-action="next">
+                Next not done
+              </button>
+              <button type="button" id="bcReset" data-action="reset">
+                Reset all
+              </button>
+            </div>
+            <div class="msg sr-only" id="msg" aria-live="polite"></div>
+          </div>
+
+          <div class="card" id="card-select">
+            <div class="sel-head" id="selHead">
+              <div id="selTxt"></div>
+              <div class="row tight" id="stageBtns"></div>
+            </div>
+            <div id="repCtl"></div>
+          </div>
+
+          <div class="card" id="card-session">
+            <div
+              class="row"
+              style="
+                align-items: baseline;
+                justify-content: flex-start;
+                gap: 12px;
+                flex-wrap: wrap;
+              "
+            >
+              <h2 style="margin: 0">Reps &amp; sets</h2>
+              <div class="sess-strip" id="sessStats"></div>
+            </div>
+
+            <details class="goal-box" id="goalBox">
+              <summary id="goalSummary">Goal</summary>
+              <div class="goal-body">
+                <label
+                  >Mode
+                  <select id="mode">
+                    <option value="uniform">Same reps each position</option>
+                    <option value="descending">Descending counter</option>
+                  </select>
+                </label>
+                <label id="uniWrap"
+                  >Reps each
+                  <input type="number" id="uni" min="1" step="1" value="12"
+                /></label>
+                <div id="descWrap">
+                  <label
+                    >Start
+                    <input
+                      type="number"
+                      id="descStart"
+                      min="1"
+                      step="1"
+                      value="20"
+                  /></label>
+                  <label
+                    >Step
+                    <input
+                      type="number"
+                      id="descStep"
+                      min="0"
+                      step="1"
+                      value="1"
+                  /></label>
+                </div>
+                <label
+                  >Apply to
+                  <select id="scope">
+                    <option value="all">All positions</option>
+                    <option value="notDone">Not done only</option>
+                  </select>
+                </label>
+                <div class="goal-actions">
+                  <button id="applyGoal" type="button">Apply goal</button>
+                </div>
+              </div>
+            </details>
+
+            <div class="sess-footer">
+              <label
+                ><input type="checkbox" id="autoDone" checked /> Auto-mark Done
+                when target met</label
+              >
+              <div class="row tight">
+                <button id="finishBtn" type="button">Finish session</button>
+                <button id="clearReps" type="button">Clear reps</button>
+              </div>
+            </div>
+
+            <div class="msg" id="goalInfo"></div>
+            <div id="sessList" class="sess-grid"></div>
+          </div>
+
+          <div class="card" id="card-list">
+            <h2>Handle positions</h2>
+            <div class="chips" id="list"></div>
+          </div>
+
+          <div class="card" id="card-history">
+            <h2>History</h2>
+            <div class="msg" id="histSum"></div>
+            <div id="histList"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const COL = {
+        chest: "#2b6fe0",
+        triceps: "#2fa84f",
+        shoulders: "#d93b3b",
+        back: "#f2c230",
+      };
+      const NAME = {
+        chest: "Chest",
+        triceps: "Triceps",
+        shoulders: "Shoulders",
+        back: "Back",
+      };
+      const STG = ["Not done", "Tried", "Done", "Mastered"];
+      const VW = 1375,
+        VH = 407;
+      // hole centers detected in the photo (pixels); top half = TRICEPS/SHOULDERS side, bottom half = BACK/CHEST side
+      const TOP = [
+        [395, 137],
+        [521, 174],
+        [646, 144],
+        [427, 262],
+        [397, 387],
+        [519, 355],
+        [643, 394],
+        [430, 516],
+        [522, 609],
+        [643, 642],
+      ];
+      const BOT = [
+        [400, 1371],
+        [523, 1333],
+        [647, 1363],
+        [432, 1248],
+        [399, 1121],
+        [522, 1155],
+        [645, 1119],
+        [433, 997],
+        [523, 905],
+        [643, 873],
+      ];
+      const PART = [
+        "chest",
+        "chest",
+        "chest",
+        "chest",
+        "chest",
+        "triceps",
+        "chest",
+        "shoulders",
+        "triceps",
+        "back",
+      ];
+      const tr = (q) => [1445 - q[1], q[0] - 318]; // quarter turn clockwise
+      const SEC = [BOT.map(tr), TOP.map(tr)];
+      // straighten the reference pair: holes 1 & 3 in one vertical column, holes 1 & 5 on one level row
+      SEC.forEach((sec) => {
+        sec[2][0] = sec[0][0];
+        sec[4][1] = sec[0][1];
+      });
+      const H = PART.map((p, i) => ({ n: i + 1, p }));
+      const hx = (h, s) => SEC[s][h.n - 1][0],
+        hy = (h, s) => SEC[s][h.n - 1][1];
+      const dist = (a, b) =>
+        SEC.reduce(
+          (t, q) =>
+            t +
+            Math.hypot(q[a - 1][0] - q[b - 1][0], q[a - 1][1] - q[b - 1][1]),
+          0,
+        ) / 2;
+      const REF = dist(1, 3);
+      const KEY = "pushboard-v2",
+        $ = (id) => document.getElementById(id);
+      const tol = 4;
+      let S = {},
+        P = [],
+        sel = null,
+        first = null;
+      try {
+        const j = localStorage.getItem(KEY);
+        if (j) S = JSON.parse(j) || {};
+      } catch (e) {}
+      const save = () => {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(S));
+        } catch (e) {}
+      };
+      const kk = (p) => p.a + "-" + p.b,
+        st = (p) => S[kk(p)] || 0;
+      const isDone = (p) => st(p) >= 2;
+
+      /* ---------- 5 dark premium textured board themes ---------- */
+      const THEMES = {
+        plastic: {
+          name: "Dark Plastic",
+          swatch:
+            "radial-gradient(circle at 30% 25%,#5a5b63,#1a1b20 55%,#070709)",
+          gloss: true,
+          stroke: "rgba(255,255,255,.10)",
+          master: "#ffd24a",
+          masterGlow: "#ffb347",
+          defs: `
+      <radialGradient id="bgGrad" cx="50%" cy="0%" r="130%">
+        <stop offset="0%" stop-color="#33343b"/>
+        <stop offset="42%" stop-color="#1a1b20"/>
+        <stop offset="100%" stop-color="#08080a"/>
+      </radialGradient>
+      <linearGradient id="glossGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff" stop-opacity=".12"/>
+        <stop offset="32%" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="68%" stop-color="#000" stop-opacity=".12"/>
+        <stop offset="100%" stop-color="#000" stop-opacity=".42"/>
+      </linearGradient>
+      <pattern id="texPat" width="30" height="30" patternUnits="userSpaceOnUse">
+        <path d="M0 15 L30 0 M0 30 L30 15" stroke="#fff" stroke-width=".5" opacity=".028"/>
+        <circle cx="8" cy="8" r="1" fill="#fff" opacity=".035"/>
+        <circle cx="22" cy="21" r="1" fill="#000" opacity=".12"/>
+      </pattern>
+      <linearGradient id="divGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#6f7078" stop-opacity="0"/>
+        <stop offset="25%" stop-color="#6f7078" stop-opacity=".6"/>
+        <stop offset="50%" stop-color="#9a9ba4" stop-opacity=".9"/>
+        <stop offset="75%" stop-color="#6f7078" stop-opacity=".6"/>
+        <stop offset="100%" stop-color="#6f7078" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="collarGrad" cx="42%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="#76767f"/>
+        <stop offset="45%" stop-color="#2f2f36"/>
+        <stop offset="100%" stop-color="#0c0c0f"/>
+      </radialGradient>`,
+        },
+        rubber: {
+          name: "Matte Rubber",
+          swatch:
+            "radial-gradient(circle at 35% 30%,#2b2b2e,#111113 55%,#050506)",
+          gloss: false,
+          stroke: "rgba(255,255,255,.06)",
+          master: "#ffd24a",
+          masterGlow: "#d98b2b",
+          defs: `
+      <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1e1e21"/>
+        <stop offset="55%" stop-color="#111113"/>
+        <stop offset="100%" stop-color="#070708"/>
+      </linearGradient>
+      <pattern id="texPat" width="7" height="7" patternUnits="userSpaceOnUse">
+        <circle cx="1" cy="1" r=".85" fill="#fff" opacity=".05"/>
+        <circle cx="4.5" cy="4.5" r=".85" fill="#000" opacity=".28"/>
+        <path d="M0 7 H7" stroke="#fff" stroke-width=".3" opacity=".025"/>
+      </pattern>
+      <linearGradient id="divGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4a4b50" stop-opacity="0"/>
+        <stop offset="25%" stop-color="#4a4b50" stop-opacity=".55"/>
+        <stop offset="50%" stop-color="#6e6f75" stop-opacity=".8"/>
+        <stop offset="75%" stop-color="#4a4b50" stop-opacity=".55"/>
+        <stop offset="100%" stop-color="#4a4b50" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="collarGrad" cx="42%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="#3a3a3f"/>
+        <stop offset="55%" stop-color="#17171a"/>
+        <stop offset="100%" stop-color="#050506"/>
+      </radialGradient>`,
+        },
+        gold: {
+          name: "Gold Luxe",
+          swatch:
+            "radial-gradient(circle at 32% 28%,#f7e7a8,#c9a227 45%,#3a2a08 80%,#0a0702)",
+          gloss: true,
+          stroke: "rgba(255,214,110,.45)",
+          master: "#fffbe6",
+          masterGlow: "#fff3b0",
+          defs: `
+      <radialGradient id="bgGrad" cx="50%" cy="8%" r="140%">
+        <stop offset="0%" stop-color="#4a3710"/>
+        <stop offset="45%" stop-color="#241a06"/>
+        <stop offset="100%" stop-color="#080602"/>
+      </radialGradient>
+      <linearGradient id="glossGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff3c0" stop-opacity=".16"/>
+        <stop offset="30%" stop-color="#fff3c0" stop-opacity="0"/>
+        <stop offset="70%" stop-color="#000" stop-opacity=".18"/>
+        <stop offset="100%" stop-color="#000" stop-opacity=".5"/>
+      </linearGradient>
+      <pattern id="texPat" width="96" height="96" patternUnits="userSpaceOnUse">
+        <g fill="none" stroke="#e6c560" stroke-width="1.05" opacity=".34">
+          <path d="M48 8c-9 9-9 25 0 34 9-9 9-25 0-34z"/>
+          <path d="M48 88c-9-9-9-25 0-34 9 9 9 25 0 34z"/>
+          <path d="M8 48c9-9 25-9 34 0-9 9-25 9-34 0z"/>
+          <path d="M88 48c-9-9-25-9-34 0 9 9 25 9 34 0z"/>
+          <circle cx="48" cy="48" r="6.5"/>
+          <circle cx="0" cy="0" r="4"/>
+          <circle cx="96" cy="0" r="4"/>
+          <circle cx="0" cy="96" r="4"/>
+          <circle cx="96" cy="96" r="4"/>
+        </g>
+        <g fill="none" stroke="#7a5c12" stroke-width=".65" opacity=".28">
+          <path d="M0 0 L96 96 M96 0 L0 96"/>
+        </g>
+      </pattern>
+      <linearGradient id="divGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f3d36a" stop-opacity="0"/>
+        <stop offset="25%" stop-color="#f3d36a" stop-opacity=".55"/>
+        <stop offset="50%" stop-color="#fff0b0" stop-opacity=".95"/>
+        <stop offset="75%" stop-color="#f3d36a" stop-opacity=".55"/>
+        <stop offset="100%" stop-color="#f3d36a" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="collarGrad" cx="42%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="#fff1b8"/>
+        <stop offset="35%" stop-color="#d4af37"/>
+        <stop offset="70%" stop-color="#8a6a12"/>
+        <stop offset="100%" stop-color="#2e2204"/>
+      </radialGradient>`,
+        },
+        metal: {
+          name: "Brushed Metal",
+          swatch: "linear-gradient(135deg,#9aa3ad,#4a515a 45%,#15181d)",
+          gloss: true,
+          stroke: "rgba(200,215,230,.22)",
+          master: "#ffd24a",
+          masterGlow: "#ffb347",
+          defs: `
+      <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4b525c"/>
+        <stop offset="42%" stop-color="#2c323a"/>
+        <stop offset="100%" stop-color="#101317"/>
+      </linearGradient>
+      <linearGradient id="glossGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff" stop-opacity=".14"/>
+        <stop offset="25%" stop-color="#fff" stop-opacity=".02"/>
+        <stop offset="70%" stop-color="#000" stop-opacity=".12"/>
+        <stop offset="100%" stop-color="#000" stop-opacity=".45"/>
+      </linearGradient>
+      <pattern id="texPat" width="14" height="4" patternUnits="userSpaceOnUse">
+        <path d="M0 1 H14" stroke="#fff" stroke-width=".55" opacity=".10"/>
+        <path d="M0 3 H14" stroke="#000" stroke-width=".45" opacity=".22"/>
+      </pattern>
+      <linearGradient id="divGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#aeb7c2" stop-opacity="0"/>
+        <stop offset="25%" stop-color="#aeb7c2" stop-opacity=".5"/>
+        <stop offset="50%" stop-color="#d7dee6" stop-opacity=".9"/>
+        <stop offset="75%" stop-color="#aeb7c2" stop-opacity=".5"/>
+        <stop offset="100%" stop-color="#aeb7c2" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="collarGrad" cx="42%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="#d2dae4"/>
+        <stop offset="40%" stop-color="#808b98"/>
+        <stop offset="75%" stop-color="#3a424c"/>
+        <stop offset="100%" stop-color="#11151a"/>
+      </radialGradient>`,
+        },
+        neon: {
+          name: "Neon Carbon",
+          swatch:
+            "radial-gradient(circle at 30% 25%,#1e2740,#0a0d16 55%,#04050a)",
+          gloss: false,
+          stroke: "rgba(58,240,255,.22)",
+          master: "#ffe066",
+          masterGlow: "#ff4fd8",
+          defs: `
+      <radialGradient id="bgGrad" cx="50%" cy="12%" r="130%">
+        <stop offset="0%" stop-color="#171e2e"/>
+        <stop offset="100%" stop-color="#04050a"/>
+      </radialGradient>
+      <pattern id="texPat" width="22" height="22" patternUnits="userSpaceOnUse">
+        <rect x="0" y="0" width="11" height="11" fill="#3af0ff" opacity=".045"/>
+        <rect x="11" y="11" width="11" height="11" fill="#ff4fd8" opacity=".045"/>
+        <path d="M0 11 H22 M11 0 V22" stroke="#3af0ff" stroke-width=".5" opacity=".10"/>
+      </pattern>
+      <linearGradient id="divGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3af0ff" stop-opacity="0"/>
+        <stop offset="25%" stop-color="#3af0ff" stop-opacity=".5"/>
+        <stop offset="50%" stop-color="#8af7ff" stop-opacity=".95"/>
+        <stop offset="75%" stop-color="#3af0ff" stop-opacity=".5"/>
+        <stop offset="100%" stop-color="#3af0ff" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="collarGrad" cx="42%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="#9af6ff"/>
+        <stop offset="35%" stop-color="#2d6a86"/>
+        <stop offset="75%" stop-color="#102030"/>
+        <stop offset="100%" stop-color="#04070c"/>
+      </radialGradient>`,
+        },
+      };
+
+      const TKEY = "pushboard-theme-v1";
+      const THEME_MIGRATE = { obsidian: "plastic", marble: "metal" };
+      let boardTheme = "plastic";
+      try {
+        let t = localStorage.getItem(TKEY);
+        if (t && THEME_MIGRATE[t]) t = THEME_MIGRATE[t];
+        if (t && THEMES[t]) boardTheme = t;
+      } catch (e) {}
+      const saveTheme = () => {
+        try {
+          localStorage.setItem(TKEY, boardTheme);
+        } catch (e) {}
+      };
+
+      /* ---------- reps & sets state ---------- */
+      const RKEY = "pushboard-reps-v1";
+      const todayISO = () => {
+        const d = new Date();
+        return (
+          d.getFullYear() +
+          "-" +
+          String(d.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(d.getDate()).padStart(2, "0")
+        );
+      };
+      let R = {
+        date: todayISO(),
+        mode: "uniform",
+        uniform: 12,
+        start: 20,
+        step: 1,
+        scope: "all",
+        autoDone: true,
+        entries: {},
+      };
+      let HST = [];
+      try {
+        const j = localStorage.getItem(RKEY);
+        if (j) {
+          const o = JSON.parse(j) || {};
+          if (o.current && typeof o.current === "object")
+            R = Object.assign(R, o.current);
+          if (Array.isArray(o.history)) HST = o.history;
+        }
+      } catch (e) {}
+      R.entries = R.entries && typeof R.entries === "object" ? R.entries : {};
+      if (!R.date) R.date = todayISO();
+      if (
+        !Object.keys(R.entries).some(
+          (k) => Array.isArray(R.entries[k].sets) && R.entries[k].sets.length,
+        )
+      )
+        R.date = todayISO();
+      const saveR = () => {
+        try {
+          localStorage.setItem(
+            RKEY,
+            JSON.stringify({ current: R, history: HST }),
+          );
+        } catch (e) {}
+      };
+      const ent = (k) => {
+        let e = R.entries[k];
+        if (!e || typeof e !== "object")
+          e = R.entries[k] = { target: null, sets: [] };
+        if (!Array.isArray(e.sets)) e.sets = [];
+        return e;
+      };
+      const targetOf = (k) => {
+        const e = R.entries[k];
+        const t = e && e.target;
+        return typeof t === "number" && isFinite(t) && t > 0 ? t : null;
+      };
+      const setsOf = (k) => {
+        const e = R.entries[k];
+        return e && Array.isArray(e.sets) ? e.sets : [];
+      };
+      const totalOf = (k) => setsOf(k).reduce((a, b) => a + (+b || 0), 0);
+      const metOf = (k) => {
+        const t = targetOf(k);
+        return t != null && totalOf(k) >= t;
+      };
+      const nextOf = (k) => {
+        const e = R.entries[k];
+        if (e && typeof e.next === "number" && e.next > 0) return e.next;
+        const t = targetOf(k);
+        return t != null ? t : 10;
+      };
+      const findK = (k) => P.find((p) => kk(p) === k);
+      const fmtDate = (iso) => {
+        const d = new Date(String(iso) + "T00:00:00");
+        return isNaN(d)
+          ? String(iso)
+          : d.toLocaleDateString(undefined, {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            });
+      };
+
+      function pairs() {
+        P = [];
+        for (let a = 1; a <= 10; a++)
+          for (let b = a + 1; b <= 10; b++) {
+            const d = dist(a, b);
+            if (Math.abs(d - REF) / REF <= tol / 100) P.push({ a, b, d });
+          }
+        if (sel && !P.find((p) => kk(p) === kk(sel))) sel = null;
+      }
+      const find = (a, b) =>
+        P.find((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
+      function cover() {
+        const c = {};
+        P.forEach((p) => {
+          if (isDone(p)) {
+            c[p.a] = 1;
+            c[p.b] = 1;
+          }
+        });
+        return c;
+      }
+
+      function fitPartners(n) {
+        return P.filter((p) => p.a === n || p.b === n)
+          .map((p) => ({ p, other: p.a === n ? p.b : p.a, v: st(p) }))
+          .sort((x, y) => x.other - y.other);
+      }
+
+      function announceFirst(n) {
+        const all = fitPartners(n);
+        const avail = all.filter((x) => x.v < 2).map((x) => x.other);
+        const doneCount = all.length - avail.length;
+        if (avail.length) {
+          $("msg").textContent =
+            `Hole ${n} fits ${avail.length} not-done hole${avail.length === 1 ? "" : "s"}: ${avail.join(", ")}. Tap a ringed hole.` +
+            (doneCount
+              ? ` ${doneCount} already-done combination${doneCount === 1 ? "" : "s"} omitted from the highlight.`
+              : "");
+        } else {
+          $("msg").textContent =
+            `Hole ${n} has no not-done fitting combinations` +
+            (doneCount ? ` (${doneCount} already done)` : "") +
+            `. Tap another hole or use Handle positions.`;
+        }
+      }
+
+      function board() {
+        const th = THEMES[boardTheme] || THEMES.plastic;
+        const cv = cover();
+        const part = first
+          ? P.filter((p) => (p.a === first || p.b === first) && st(p) < 2)
+          : [];
+        const pn = new Set(part.map((p) => (p.a === first ? p.b : p.a)));
+        let s = `<svg viewBox="0 0 ${VW} ${VH}" role="group" aria-label="Push-up board, left and right sections">
+  <defs>
+    ${th.defs}
+    <radialGradient id="holeDrop" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000" stop-opacity=".55"/>
+      <stop offset="70%" stop-color="#000" stop-opacity=".32"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="plateSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity=".42"/>
+      <stop offset="28%" stop-color="#fff" stop-opacity=".07"/>
+      <stop offset="64%" stop-color="#000" stop-opacity=".14"/>
+      <stop offset="100%" stop-color="#000" stop-opacity=".48"/>
+    </linearGradient>
+    <radialGradient id="holeDeep" cx="50%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#000"/>
+      <stop offset="68%" stop-color="#020202"/>
+      <stop offset="100%" stop-color="#18181a"/>
+    </radialGradient>
+    <linearGradient id="collarLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity=".55"/>
+      <stop offset="42%" stop-color="#fff" stop-opacity=".06"/>
+      <stop offset="100%" stop-color="#000" stop-opacity=".55"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="680" height="${VH}" rx="38" fill="url(#bgGrad)" stroke="${th.stroke}" stroke-width="1.5"/>
+  <rect x="0" y="0" width="680" height="${VH}" rx="38" fill="url(#texPat)"/>
+  ${th.gloss ? `<rect x="0" y="0" width="680" height="${VH}" rx="38" fill="url(#glossGrad)"/>` : ""}
+  <rect x="696" y="0" width="679" height="${VH}" rx="38" fill="url(#bgGrad)" stroke="${th.stroke}" stroke-width="1.5"/>
+  <rect x="696" y="0" width="679" height="${VH}" rx="38" fill="url(#texPat)"/>
+  ${th.gloss ? `<rect x="696" y="0" width="679" height="${VH}" rx="38" fill="url(#glossGrad)"/>` : ""}
+  <line x1="688" y1="46" x2="688" y2="${VH - 46}" stroke="url(#divGrad)" stroke-width="3" stroke-linecap="round"/>`;
+        const L = (A, B, s2) => [hx(A, s2), hy(A, s2), hx(B, s2), hy(B, s2)];
+        // faint broken lines for every fitting combination
+        P.forEach((p) => {
+          for (let s2 = 0; s2 < 2; s2++) {
+            const [x1, y1, x2, y2] = L(H[p.a - 1], H[p.b - 1], s2);
+            s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,.11)" stroke-width="2" stroke-dasharray="3 10" stroke-linecap="round"/>`;
+          }
+        });
+        P.forEach((p) => {
+          const v = st(p);
+          if (!v) return;
+          const A = H[p.a - 1],
+            B = H[p.b - 1];
+          for (let s2 = 0; s2 < 2; s2++) {
+            const [x1, y1, x2, y2] = L(A, B, s2),
+              mx = (x1 + x2) / 2,
+              my = (y1 + y2) / 2;
+            if (v === 3) {
+              s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${th.masterGlow}" stroke-width="34" stroke-linecap="round" opacity=".24"/>`;
+              s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${th.master}" stroke-width="20" stroke-linecap="round"/>`;
+            }
+            const da = v === 1 ? ' stroke-dasharray="4 14"' : "";
+            s += `<line x1="${x1}" y1="${y1}" x2="${mx}" y2="${my}" stroke="${COL[A.p]}" stroke-width="10" stroke-linecap="round"${da}/><line x1="${mx}" y1="${my}" x2="${x2}" y2="${y2}" stroke="${COL[B.p]}" stroke-width="10" stroke-linecap="round"${da}/>`;
+          }
+        });
+        part.forEach((p) => {
+          for (let s2 = 0; s2 < 2; s2++) {
+            const [x1, y1, x2, y2] = L(H[p.a - 1], H[p.b - 1], s2);
+            s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="3" stroke-dasharray="8 7" opacity=".85"/>`;
+          }
+        });
+        for (let s2 = 0; s2 < 2; s2++)
+          H.forEach((h) => {
+            const x = hx(h, s2),
+              y = hy(h, s2),
+              c = COL[h.p],
+              on = cv[h.n];
+            const isSel = sel && (sel.a === h.n || sel.b === h.n),
+              isF = first === h.n,
+              ok = pn.has(h.n),
+              dim = first && !isF && !ok;
+            s += `<g class="hole" tabindex="0" role="button" data-n="${h.n}" opacity="${dim ? 0.28 : 1}" aria-label="Hole ${h.n}, ${NAME[h.p]}${on ? ", covered" : ""}${ok ? ", available partner with the picked hole" : ""}">
+    ${ok || isF ? `<circle cx="${x}" cy="${y}" r="46" fill="#fff" opacity=".16"/>` : ""}
+    <circle cx="${x}" cy="${y + 4}" r="40" fill="url(#holeDrop)"/>
+    <circle cx="${x}" cy="${y}" r="34" fill="url(#collarGrad)" stroke="rgba(0,0,0,.65)" stroke-width="1.5"/>
+    <circle cx="${x}" cy="${y}" r="34" fill="none" stroke="url(#collarLight)" stroke-width="1.2"/>
+    <circle cx="${x}" cy="${y}" r="25" fill="${c}" opacity="${on ? 1 : 0.86}"/>
+    <circle cx="${x}" cy="${y}" r="25" fill="url(#plateSheen)"/>
+    <circle cx="${x}" cy="${y}" r="25" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+    <circle cx="${x}" cy="${y}" r="12.5" fill="url(#holeDeep)"/>
+    <circle cx="${x}" cy="${y}" r="12.5" fill="none" stroke="rgba(0,0,0,.85)" stroke-width="1.8"/>
+    <path d="M ${x - 7} ${y - 5} A 9 9 0 0 1 ${x - 2} ${y - 9}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".30"/>
+    <text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f4f4f6" paint-order="stroke" stroke="rgba(0,0,0,.55)" stroke-width="2" pointer-events="none">${h.n}</text>
+    ${isSel || isF ? `<circle cx="${x}" cy="${y}" r="42" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="6 5"/>` : ""}
+    ${ok ? `<circle cx="${x}" cy="${y}" r="41" fill="none" stroke="#fff" stroke-width="4"/>` : ""}</g>`;
+          });
+        return s + "</svg>";
+      }
+
+      function renderThemeBar() {
+        const th = THEMES[boardTheme] || THEMES.plastic;
+        $("themeBar").innerHTML =
+          Object.entries(THEMES)
+            .map(
+              ([id, t]) =>
+                `<button type="button" class="theme-swatch${id === boardTheme ? " on" : ""}" data-theme="${id}" title="${t.name}" aria-label="${t.name} board theme" aria-pressed="${id === boardTheme}"><span style="background:${t.swatch}"></span></button>`,
+            )
+            .join("") + `<span class="theme-name">${th.name}</span>`;
+      }
+
+      /* ---------- reps helpers ---------- */
+      function syncAutoDone(k) {
+        if (!R.autoDone) return false;
+        const p = findK(k);
+        if (!p) return false;
+        if (metOf(k) && st(p) < 2) {
+          S[k] = 2;
+          save();
+          return true;
+        }
+        return false;
+      }
+      function addSet(k, reps) {
+        reps = Math.round(Number(reps));
+        if (!(reps > 0)) return false;
+        const had = Object.keys(R.entries).some(
+          (x) => Array.isArray(R.entries[x].sets) && R.entries[x].sets.length,
+        );
+        if (!had) R.date = todayISO();
+        const e = ent(k);
+        e.sets.push(reps);
+        const auto = syncAutoDone(k);
+        saveR();
+        return auto;
+      }
+      function scopeList() {
+        return R.scope === "notDone" ? P.filter((p) => st(p) < 2) : P.slice();
+      }
+      function goalText() {
+        return R.mode === "uniform"
+          ? `Same reps: ${R.uniform} each`
+          : `Descending: start ${R.start}, step ${R.step}`;
+      }
+      function applyGoal() {
+        const list = scopeList();
+        if (!list.length) {
+          $("goalInfo").textContent = "No positions in scope.";
+          return;
+        }
+        const uni = Math.max(1, Math.round(Number(R.uniform) || 0));
+        const start = Math.max(1, Math.round(Number(R.start) || 0));
+        const step = Math.max(0, Math.round(Number(R.step) || 0));
+        const had = Object.keys(R.entries).some(
+          (x) => Array.isArray(R.entries[x].sets) && R.entries[x].sets.length,
+        );
+        if (!had) R.date = todayISO();
+        let skip = 0,
+          used = 0,
+          sum = 0,
+          auto = 0;
+        list.forEach((p, i) => {
+          const k = kk(p),
+            e = ent(k);
+          const t = R.mode === "uniform" ? uni : start - i * step;
+          if (!(t > 0)) {
+            e.target = null;
+            skip++;
+            return;
+          }
+          const prev = e.target;
+          e.target = t;
+          if (e.next == null || e.next === prev) e.next = t;
+          used++;
+          sum += t;
+          if (syncAutoDone(k)) auto++;
+        });
+        saveR();
+        let txt;
+        if (R.mode === "uniform")
+          txt = `Goal set: ${uni} reps × ${used} position${used === 1 ? "" : "s"} (${sum} reps total)`;
+        else {
+          const lastT = start - (used - 1) * step;
+          txt = `Goal set: descending ${start} → ${lastT} across ${used} position${used === 1 ? "" : "s"} (${sum} reps total)`;
+        }
+        if (skip)
+          txt += `. ${skip} position${skip === 1 ? "" : "s"} skipped (target would be 0 or less)`;
+        if (auto)
+          txt += `. ${auto} target${auto === 1 ? "" : "s"} already met — marked Done`;
+        $("goalInfo").textContent = txt + ".";
+        render();
+      }
+      function clearAllReps() {
+        Object.keys(R.entries).forEach((k) => {
+          const e = R.entries[k];
+          if (e) e.sets = [];
+        });
+        saveR();
+        $("goalInfo").textContent = "All logged sets cleared. Targets kept.";
+        render();
+      }
+
+      function sessSummary() {
+        let reps = 0,
+          sets = 0,
+          met = 0,
+          tgt = 0,
+          withTgt = 0;
+        Object.keys(R.entries).forEach((k) => {
+          const e = R.entries[k];
+          if (!e) return;
+          const s = Array.isArray(e.sets) ? e.sets : [];
+          const tot = s.reduce((a, b) => a + (+b || 0), 0);
+          reps += tot;
+          sets += s.length;
+          const t = targetOf(k);
+          if (t != null) {
+            withTgt++;
+            tgt += t;
+            if (tot >= t) met++;
+          }
+        });
+        return { reps, sets, met, tgt, withTgt };
+      }
+
+      function sessHTML() {
+        if (!P.length) return "";
+        return P.map((p) => {
+          const k = kk(p),
+            t = targetOf(k),
+            sets = setsOf(k),
+            tot = totalOf(k),
+            met = metOf(k);
+          const A = COL[H[p.a - 1].p],
+            B = COL[H[p.b - 1].p];
+          const setsTxt = sets.length ? sets.join(" · ") : "—";
+          return `<div class="srow${sel && kk(sel) === k ? " cur" : ""}${met ? " met" : ""}" data-k="${k}">
+      <div class="srow-top">
+        <button class="spick" type="button" data-k="${k}" aria-label="Select holes ${p.a} and ${p.b}"><i class="dot" style="background:${A}"></i>${p.a}<i class="dot" style="background:${B}"></i>${p.b}</button>
+        <span class="stot">${tot}${t != null ? "/" + t : ""}${met ? " ✓" : ""}</span>
+      </div>
+      <div class="srow-bot">
+        <span class="ssets">${setsTxt}</span>
+        <button class="addset" type="button" data-k="${k}" aria-label="Add set of ${nextOf(k)}">+</button>
+      </div>
+    </div>`;
+        }).join("");
+      }
+
+      function renderSess() {
+        $("mode").value = R.mode;
+        $("uni").value = R.uniform;
+        $("descStart").value = R.start;
+        $("descStep").value = R.step;
+        $("scope").value = R.scope;
+        $("autoDone").checked = !!R.autoDone;
+        $("uniWrap").style.display = R.mode === "uniform" ? "" : "none";
+        $("descWrap").style.display = R.mode === "descending" ? "" : "none";
+        $("goalSummary").textContent = "Goal: " + goalText();
+        const s = sessSummary();
+        $("sessStats").innerHTML = `
+    <span><b>${s.reps.toLocaleString()}</b> reps</span>
+    <span><b>${s.sets.toLocaleString()}</b> sets</span>
+    <span><b>${s.withTgt ? s.met + "/" + s.withTgt : "—"}</b> targets</span>
+    <span><b>${s.tgt ? s.tgt.toLocaleString() : "—"}</b> goal</span>`;
+        $("sessList").innerHTML = sessHTML();
+      }
+
+      function renderRepCtl() {
+        const head = $("selHead");
+        const box = $("repCtl");
+        if (!sel) {
+          head.style.display = "none";
+          box.innerHTML = "";
+          return;
+        }
+        head.style.display = "";
+        const k = kk(sel),
+          t = targetOf(k),
+          sets = setsOf(k),
+          tot = totalOf(k),
+          met = metOf(k);
+        box.innerHTML = `
+  <div class="rep-editor">
+    <label>Target <input type="number" id="repTarget" min="0" step="1" value="${t != null ? t : ""}" placeholder="—"></label>
+    <label>Next <input type="number" id="repNext" min="1" step="1" value="${nextOf(k)}"></label>
+    <button type="button" id="repAdd">+ Set</button>
+    <button type="button" id="repClear">Clear</button>
+    ${sets.length ? `<span class="rep-total">${sets.length} set${sets.length === 1 ? "" : "s"} · ${tot} reps${met ? " ✓" : ""}</span>` : ""}
+  </div>
+  <div class="chips" id="repSets">${sets.length ? sets.map((r, i) => `<button type="button" class="rchip" data-i="${i}" aria-label="Remove set ${i + 1} of ${r} reps">${r} ×</button>`).join("") : ""}</div>`;
+      }
+
+      function finishSession() {
+        const items = Object.keys(R.entries)
+          .map((k) => {
+            const e = R.entries[k] || {};
+            const parts = k.split("-").map(Number);
+            const a = parts[0],
+              b = parts[1];
+            const s = Array.isArray(e.sets)
+              ? e.sets.map((x) => +x || 0).filter((x) => x > 0)
+              : [];
+            const t =
+              typeof e.target === "number" && e.target > 0 ? e.target : null;
+            const tot = s.reduce((x, y) => x + y, 0);
+            return {
+              a,
+              b,
+              key: k,
+              target: t,
+              sets: s,
+              total: tot,
+              met: t != null && tot >= t,
+            };
+          })
+          .filter((it) => it.a && it.b && (it.sets.length || it.target != null))
+          .sort((x, y) => x.a - y.a || x.b - y.b);
+        if (!items.length) {
+          $("goalInfo").textContent =
+            "Nothing to save yet — set a goal or log a set.";
+          return;
+        }
+        const rec = {
+          id: Date.now(),
+          date: R.date,
+          finishedAt: new Date().toISOString(),
+          mode: R.mode,
+          goalText: goalText(),
+          totalReps: items.reduce((a, it) => a + it.total, 0),
+          totalSets: items.reduce((a, it) => a + it.sets.length, 0),
+          positionsMet: items.filter((it) => it.met).length,
+          positionsTotal: items.length,
+          items,
+        };
+        HST.unshift(rec);
+        if (HST.length > 200) HST.length = 200;
+        R.entries = {};
+        R.date = todayISO();
+        saveR();
+        $("goalInfo").textContent =
+          "Session saved to history. New session started.";
+        render();
+      }
+
+      function renderHist() {
+        const n = HST.length;
+        const reps = HST.reduce((a, r) => a + (+r.totalReps || 0), 0);
+        const sets = HST.reduce((a, r) => a + (+r.totalSets || 0), 0);
+        $("histSum").textContent = n
+          ? `Saved sessions: ${n} session${n === 1 ? "" : "s"} · ${sets.toLocaleString()} sets · ${reps.toLocaleString()} reps`
+          : "";
+        $("histList").innerHTML = !n
+          ? ""
+          : HST.map((rec) => {
+              const items = Array.isArray(rec.items) ? rec.items : [];
+              const date = fmtDate(rec.date);
+              let time = "";
+              if (rec.finishedAt) {
+                const d = new Date(rec.finishedAt);
+                if (!isNaN(d))
+                  time = d.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  });
+              }
+              return `<details class="hrec"><summary><b>${date}</b>${time ? " · " + time : ""} · ${items.length} position${items.length === 1 ? "" : "s"} · ${Number(rec.totalSets || 0).toLocaleString()} sets · ${Number(rec.totalReps || 0).toLocaleString()} reps${rec.positionsMet ? ` · ${rec.positionsMet} met` : ""}</summary>
+      ${rec.goalText ? `<div class="msg">${rec.goalText}</div>` : ""}
+      <ul class="hitems">${items
+        .map((it) => {
+          const ca = COL[(H[it.a - 1] || {}).p] || "#888",
+            cb = COL[(H[it.b - 1] || {}).p] || "#888";
+          const setsArr = Array.isArray(it.sets) ? it.sets : [];
+          return `<li><i class="dot" style="background:${ca}"></i>${it.a} &amp; ${it.b}<i class="dot" style="background:${cb}"></i> — ${setsArr.length ? setsArr.join(" + ") : "no sets"} = <b>${it.total || 0}</b>${it.target != null ? ` / ${it.target}` : ""}${it.met ? " ✓" : ""}</li>`;
+        })
+        .join("")}</ul>
+      <button type="button" class="hdel" data-id="${rec.id}">Remove</button></details>`;
+            }).join("");
+      }
+
+      function renderBoardControls() {
+        const stage = sel ? st(sel) : null;
+        const map = { tried: 1, done: 2, mastered: 3, notdone: 0 };
+        document
+          .querySelectorAll("#boardControls [data-action]")
+          .forEach((btn) => {
+            const a = btn.dataset.action;
+            if (a in map) {
+              btn.disabled = !sel;
+              const on = !!sel && stage === map[a];
+              btn.classList.toggle("on", on);
+              btn.setAttribute("aria-pressed", on ? "true" : "false");
+            } else if (a === "clear") {
+              btn.disabled = !sel && !first;
+            } else if (a === "next") {
+              btn.disabled = !P.some((p) => st(p) < 2);
+            }
+          });
+      }
+
+      function setStageForSel(v) {
+        if (!sel) return;
+        if (v) S[kk(sel)] = v;
+        else delete S[kk(sel)];
+        save();
+        render();
+      }
+      function goNextNotDone() {
+        const p = P.find((p) => st(p) < 2);
+        sel = p || sel;
+        first = null;
+        $("msg").textContent = p
+          ? "Next not-done position selected."
+          : "Every position is done or mastered.";
+        render();
+      }
+      function resetAllProgress() {
+        S = {};
+        sel = null;
+        first = null;
+        save();
+        $("msg").textContent = "All progress erased.";
+        render();
+      }
+
+      function render() {
+        pairs();
+        renderThemeBar();
+        $("board").innerHTML = board();
+        const cv = cover(),
+          doneCount = P.filter((p) => isDone(p)).length;
+        $("parts").innerHTML =
+          Object.keys(COL)
+            .map((c) => {
+              const hs = H.filter((h) => h.p === c),
+                d = hs.filter((h) => cv[h.n]).length;
+              return `<div class="part"><b><span><span class="dot" style="background:${COL[c]}"></span> ${NAME[c]}</span><span>${d}/${hs.length}</span></b><div class="bar"><i style="width:${(d / hs.length) * 100}%;background:${COL[c]}"></i></div></div>`;
+            })
+            .join("") +
+          `<div class="part"><b><span>Positions done</span><span>${doneCount}/${P.length}</span></b><div class="bar"><i style="width:${P.length ? (doneCount / P.length) * 100 : 0}%;background:var(--ink)"></i></div></div>`;
+        $("list").innerHTML = P.map((p) => {
+          const v = st(p),
+            A = COL[H[p.a - 1].p],
+            B = COL[H[p.b - 1].p];
+          return `<button class="chip${sel && kk(sel) === kk(p) ? " cur" : ""}${v >= 2 ? " done" : ""}" data-k="${kk(p)}" type="button"><s style="background:linear-gradient(90deg,${A},${B});opacity:${[0.2, 0.5, 0.9, 1][v]}"></s>${p.a} and ${p.b} <small style="color:var(--mut)">${["", "tried", "✓", "★"][v]}</small></button>`;
+        }).join("");
+        if (sel) {
+          const v = st(sel);
+          $("selTxt").innerHTML =
+            `<b>Holes ${sel.a} and ${sel.b}</b> · ${NAME[H[sel.a - 1].p]} / ${NAME[H[sel.b - 1].p]} · ${sel.d.toFixed(0)} px`;
+          $("stageBtns").innerHTML = STG.map(
+            (s, i) =>
+              `<button type="button" data-s="${i}" class="${v === i ? "on" : ""}" aria-pressed="${v === i}">${s}</button>`,
+          ).join("");
+        } else {
+          $("selTxt").innerHTML = "";
+          $("stageBtns").innerHTML = "";
+        }
+        renderBoardControls();
+        renderSess();
+        renderRepCtl();
+        renderHist();
+        applySections();
+      }
+
+      /* ---------- section visibility with left checkboxes ---------- */
+      const SECTIONS = [
+        { id: "card-parts", name: "Body parts" },
+        { id: "card-board", name: "Board" },
+        { id: "card-select", name: "Selection & reps" },
+        { id: "card-session", name: "Reps & sets" },
+        { id: "card-list", name: "Handle positions" },
+        { id: "card-history", name: "History" },
+      ];
+      const UIKEY = "pushboard-ui-v1";
+      let hiddenSecs = new Set();
+      try {
+        const j = localStorage.getItem(UIKEY);
+        if (j) {
+          const a = JSON.parse(j);
+          if (Array.isArray(a))
+            hiddenSecs = new Set(
+              a.filter((x) => SECTIONS.some((s) => s.id === x)),
+            );
+        }
+      } catch (e) {}
+      const saveUI = () => {
+        try {
+          localStorage.setItem(UIKEY, JSON.stringify([...hiddenSecs]));
+        } catch (e) {}
+      };
+
+      function applySections() {
+        SECTIONS.forEach((s) => {
+          const el = $(s.id);
+          if (!el) return;
+          let hide = hiddenSecs.has(s.id);
+          if (s.id === "card-select" && !sel) hide = true;
+          el.classList.toggle("sec-hidden", hide);
+        });
+      }
+
+      function renderSecChecks() {
+        $("secChecks").innerHTML = SECTIONS.map(
+          (s) =>
+            `<label class="sec-check"><input type="checkbox" data-sec="${s.id}" ${hiddenSecs.has(s.id) ? "" : "checked"}><span>${s.name}</span></label>`,
+        ).join("");
+      }
+      $("secChecks").addEventListener("change", (e) => {
+        const cb = e.target.closest("input[data-sec]");
+        if (!cb) return;
+        if (cb.checked) hiddenSecs.delete(cb.dataset.sec);
+        else hiddenSecs.add(cb.dataset.sec);
+        saveUI();
+        applySections();
+      });
+      $("secAllSmall").addEventListener("click", () => {
+        hiddenSecs.clear();
+        saveUI();
+        applySections();
+        renderSecChecks();
+      });
+      renderSecChecks();
+      applySections();
+
+      /* ---------- events ---------- */
+      $("themeBar").addEventListener("click", (e) => {
+        const b = e.target.closest(".theme-swatch");
+        if (!b) return;
+        const id = b.dataset.theme;
+        if (!id || !THEMES[id]) return;
+        boardTheme = id;
+        saveTheme();
+        render();
+      });
+
+      $("board").addEventListener("click", (e) => {
+        const g = e.target.closest(".hole");
+        if (!g) return;
+        pick(+g.dataset.n);
+      });
+      $("board").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          const g = e.target.closest(".hole");
+          if (g) {
+            e.preventDefault();
+            pick(+g.dataset.n);
+          }
+        }
+      });
+
+      function pick(n) {
+        if (!first) {
+          first = n;
+          sel = null;
+          announceFirst(n);
+        } else if (first === n) {
+          first = null;
+          $("msg").textContent = "Cancelled.";
+        } else {
+          const p = find(first, n);
+          if (p) {
+            sel = p;
+            $("msg").textContent = `Positions ${p.a} and ${p.b} selected.`;
+            first = null;
+          } else {
+            $("msg").textContent =
+              `Holes ${first} and ${n} are ${dist(first, n).toFixed(0)} apart. The handle needs about ${REF.toFixed(0)}. Hole ${n} is now your first pick.`;
+            first = n;
+            announceFirst(n);
+          }
+        }
+        render();
+      }
+
+      $("list").addEventListener("click", (e) => {
+        const b = e.target.closest(".chip");
+        if (!b) return;
+        sel = P.find((p) => kk(p) === b.dataset.k);
+        first = null;
+        render();
+      });
+      $("stageBtns").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b || !sel) return;
+        setStageForSel(+b.dataset.s);
+      });
+
+      /* two-tap confirmation helper */
+      const tapArmed = {};
+      function twoTap(btn, label, fn) {
+        if (tapArmed[btn.id]) {
+          clearTimeout(tapArmed[btn.id]);
+          delete tapArmed[btn.id];
+          btn.textContent = btn.dataset.lbl || btn.textContent;
+          fn();
+          return;
+        }
+        btn.dataset.lbl = btn.textContent;
+        btn.textContent = label;
+        tapArmed[btn.id] = setTimeout(() => {
+          delete tapArmed[btn.id];
+          btn.textContent = btn.dataset.lbl;
+        }, 3500);
+      }
+
+      /* board controls */
+      $("boardControls").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn || btn.disabled) return;
+        const a = btn.dataset.action;
+        if (a === "tried") return setStageForSel(1);
+        if (a === "done") return setStageForSel(2);
+        if (a === "mastered") return setStageForSel(3);
+        if (a === "notdone") return setStageForSel(0);
+        if (a === "clear") {
+          sel = null;
+          first = null;
+          $("msg").textContent = "Selection cleared.";
+          return render();
+        }
+        if (a === "next") return goNextNotDone();
+        if (a === "reset")
+          return twoTap(btn, "Tap again to reset", resetAllProgress);
+      });
+
+      /* reps & sets events */
+      $("mode").onchange = (e) => {
+        R.mode = e.target.value;
+        saveR();
+        render();
+      };
+      $("uni").oninput = (e) => {
+        const n = Math.round(Number(e.target.value));
+        if (n > 0) {
+          R.uniform = n;
+          saveR();
+        }
+      };
+      $("descStart").oninput = (e) => {
+        const n = Math.round(Number(e.target.value));
+        if (n > 0) {
+          R.start = n;
+          saveR();
+        }
+      };
+      $("descStep").oninput = (e) => {
+        const n = Math.round(Number(e.target.value));
+        if (n >= 0) {
+          R.step = n;
+          saveR();
+        }
+      };
+      $("scope").onchange = (e) => {
+        R.scope = e.target.value;
+        saveR();
+        render();
+      };
+      $("autoDone").onchange = (e) => {
+        R.autoDone = e.target.checked;
+        saveR();
+        if (R.autoDone) {
+          let n = 0;
+          P.forEach((p) => {
+            if (syncAutoDone(kk(p))) n++;
+          });
+          if (n)
+            $("goalInfo").textContent =
+              `${n} target${n === 1 ? "" : "s"} already met — marked Done.`;
+        }
+        render();
+      };
+      $("applyGoal").onclick = applyGoal;
+      $("finishBtn").onclick = () =>
+        twoTap($("finishBtn"), "Tap again to save", finishSession);
+      $("clearReps").onclick = () =>
+        twoTap($("clearReps"), "Tap again to clear", clearAllReps);
+
+      $("sessList").addEventListener("click", (e) => {
+        const add = e.target.closest(".addset");
+        if (add) {
+          addSet(add.dataset.k, nextOf(add.dataset.k));
+          render();
+          return;
+        }
+        const pickBtn = e.target.closest(".spick");
+        if (pickBtn) {
+          sel = findK(pickBtn.dataset.k) || null;
+          first = null;
+          render();
+          return;
+        }
+        const row = e.target.closest(".srow");
+        if (row) {
+          sel = findK(row.dataset.k) || null;
+          first = null;
+          render();
+        }
+      });
+
+      $("repCtl").addEventListener("click", (e) => {
+        if (!sel) return;
+        const k = kk(sel);
+        if (e.target.closest("#repAdd")) {
+          const inp = $("repNext");
+          addSet(k, inp ? inp.value : nextOf(k));
+          render();
+          return;
+        }
+        const clr = e.target.closest("#repClear");
+        if (clr) {
+          twoTap(clr, "Tap again to clear", () => {
+            const e2 = R.entries[k];
+            if (e2) e2.sets = [];
+            saveR();
+            render();
+          });
+          return;
+        }
+        const chip = e.target.closest(".rchip");
+        if (chip) {
+          const i = +chip.dataset.i;
+          const e2 = R.entries[k];
+          if (e2 && Array.isArray(e2.sets)) {
+            e2.sets.splice(i, 1);
+            saveR();
+            render();
+          }
+        }
+      });
+      $("repCtl").addEventListener("input", (e) => {
+        if (!sel) return;
+        const k = kk(sel);
+        if (e.target.id === "repNext") {
+          const n = Math.round(Number(e.target.value));
+          if (n > 0) {
+            ent(k).next = n;
+            saveR();
+          }
+        }
+      });
+      $("repCtl").addEventListener("change", (e) => {
+        if (!sel) return;
+        const k = kk(sel);
+        if (e.target.id === "repTarget") {
+          const raw = e.target.value.trim();
+          const e2 = ent(k);
+          const n = Number(raw);
+          if (raw === "" || !isFinite(n) || n <= 0) {
+            e2.target = null;
+          } else {
+            e2.target = Math.round(n);
+            if (e2.next == null) e2.next = e2.target;
+          }
+          syncAutoDone(k);
+          saveR();
+          setTimeout(render, 0);
+        }
+      });
+
+      $("histList").addEventListener("click", (e) => {
+        const b = e.target.closest(".hdel");
+        if (!b) return;
+        const id = b.dataset.id;
+        if (b.dataset.armed === "1") {
+          HST = HST.filter((r) => String(r.id) !== String(id));
+          saveR();
+          render();
+          return;
+        }
+        b.dataset.armed = "1";
+        b.textContent = "Tap again to remove";
+        setTimeout(() => {
+          if (document.body.contains(b)) {
+            b.dataset.armed = "";
+            b.textContent = "Remove";
+          }
+        }, 3500);
+      });
+
+      $("legend").innerHTML = Object.keys(COL)
+        .map(
+          (c) =>
+            `<span><i class="dot" style="background:${COL[c]}"></i>${NAME[c]}</span>`,
+        )
+        .join("");
+      render();
+    </script>
+  </body>
+</html>
